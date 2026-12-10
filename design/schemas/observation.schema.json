@@ -1,0 +1,122 @@
+{
+  "$id": "https://github.com/joelmartinez/oodal/raw/main/design/schemas/observation.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Observe step output: one incoming item (message, alert, file drop) normalized by an inbox adapter. The loop never works on raw inbox items directly, only on Observations. See NOTES.md for essay vocabulary mapping.",
+  "properties": {
+    "id": {
+      "description": "Stable unique id for this observation, assigned by the adapter (e.g. obs-2026-11-07-0001).",
+      "minLength": 1,
+      "type": "string"
+    },
+    "kind": {
+      "description": "Coarse item type, used for routing and reporting only, never as a decision input by itself.",
+      "enum": [
+        "message",
+        "alert",
+        "file-drop",
+        "manual",
+        "other"
+      ],
+      "type": "string"
+    },
+    "occurredAt": {
+      "description": "When the underlying event happened, if the source reports it and it differs from ingestion time; otherwise null.",
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "rawPayloadRef": {
+      "description": "Reference to the untouched payload (file path in the inbox folder, or a store key). Payloads are referenced, not embedded, so run records stay small and the original stays auditable.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "receivedAt": {
+      "description": "When the adapter ingested the item (UTC, ISO 8601).",
+      "format": "date-time",
+      "type": "string"
+    },
+    "sender": {
+      "description": "Human-readable sender identity as reported by the source (name and/or address). Unverified; the source asserts it, OODAL does not.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "source": {
+      "additionalProperties": false,
+      "description": "Where the item came from. Adapter names the IInboxAdapter implementation; inbox is the configured inbox name.",
+      "properties": {
+        "adapter": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "externalId": {
+          "description": "Id in the source system (message id, alert id), or null for folder drops with no source id.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "inbox": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "adapter",
+        "inbox"
+      ],
+      "type": "object"
+    },
+    "status": {
+      "description": "Lifecycle within the inbox: pending until a tick claims it, then processed/escalated; discarded only by an operator.",
+      "enum": [
+        "pending",
+        "processed",
+        "escalated",
+        "discarded"
+      ],
+      "type": "string"
+    },
+    "subject": {
+      "description": "Subject/title line if the item has one, else null.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "summary": {
+      "description": "Short normalized summary written by the adapter. This is what Recall queries and what an operator scans; it must not add facts the payload does not contain.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "tags": {
+      "default": [],
+      "description": "Adapter-supplied labels (e.g. retail, hosting). Free-form; not a controlled vocabulary in v0.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Facts established at intake: results of discriminating checks that ran, or specifics in the item itself that separate the candidates. Empty means a bare signal; the Decide evidence gate (DECISION-POLICY criterion 3) escalates bare signals instead of drafting on confidence alone."
+    }
+  },
+  "required": [
+    "id",
+    "source",
+    "receivedAt",
+    "summary",
+    "rawPayloadRef",
+    "status"
+  ],
+  "title": "Observation",
+  "type": "object"
+}

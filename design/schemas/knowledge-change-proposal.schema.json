@@ -1,0 +1,184 @@
+{
+  "$id": "https://github.com/joelmartinez/oodal/raw/main/design/schemas/knowledge-change-proposal.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Learn step output: a proposed change to the Adaptive Orientation Graph, queued for human review. Nothing enters the knowledge store until a reviewer accepts a proposal; Apply is the only write path. Rejected proposals are kept with their reason: they are data too, and stop the learner re-proposing the same change.",
+  "properties": {
+    "changeSet": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "edge": {
+            "additionalProperties": false,
+            "description": "Required when op adds an edge; null otherwise.",
+            "properties": {
+              "fromNodeId": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "relation": {
+                "description": "Typed relationship in the graph vocabulary (e.g. explains, handled-by, evidenced-by, supersedes).",
+                "minLength": 1,
+                "type": "string"
+              },
+              "toNodeId": {
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "required": [
+              "fromNodeId",
+              "toNodeId",
+              "relation"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "node": {
+            "additionalProperties": false,
+            "description": "Required when op adds or updates a node; null otherwise.",
+            "properties": {
+              "body": {
+                "description": "Node content: the guidance, fact, or runbook step a future Recall should surface.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "id": {
+                "description": "Id for a new node, or the existing id being updated.",
+                "minLength": 1,
+                "type": "string"
+              },
+              "title": {
+                "minLength": 1,
+                "type": "string"
+              },
+              "type": {
+                "description": "Graph node vocabulary from the essay/architecture: concepts, hypotheses, observations, actions, experiences, outcomes, capabilities, goals, policies.",
+                "enum": [
+                  "concept",
+                  "hypothesis",
+                  "observation",
+                  "action",
+                  "experience",
+                  "outcome",
+                  "capability",
+                  "goal",
+                  "policy"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "type",
+              "title",
+              "body"
+            ],
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "op": {
+            "enum": [
+              "add-node",
+              "update-node",
+              "add-edge"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "op"
+        ],
+        "type": "object"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "evidenceRunIds": {
+      "description": "Run records this proposal is learned from. A proposal with no evidence runs should not be accepted.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "minItems": 1,
+      "type": "array"
+    },
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "proposedAt": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "proposedBy": {
+      "description": "Who or what proposed it: the learner heuristic/model id, or an operator name.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "rationale": {
+      "description": "Why experience justifies this change, stated so a reviewer can accept or reject without re-running the run.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "review": {
+      "additionalProperties": false,
+      "description": "Review outcome; present only once reviewed. status on the proposal mirrors this for queue listing.",
+      "properties": {
+        "decision": {
+          "enum": [
+            "accepted",
+            "rejected"
+          ],
+          "type": "string"
+        },
+        "note": {
+          "description": "Reviewer's reason, required in spirit for rejections (kept as data) and recorded verbatim.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "reviewedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "reviewer": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "decision",
+        "reviewer",
+        "note",
+        "reviewedAt"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "status": {
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected"
+      ],
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "proposedAt",
+    "proposedBy",
+    "rationale",
+    "evidenceRunIds",
+    "changeSet",
+    "status"
+  ],
+  "title": "KnowledgeChangeProposal",
+  "type": "object"
+}

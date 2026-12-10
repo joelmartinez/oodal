@@ -1,0 +1,93 @@
+{
+  "$id": "https://github.com/joelmartinez/oodal/raw/main/design/schemas/decision-distribution.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Judge output (Orient/Intuit): a probability distribution over exactly the supplied candidate set plus UNKNOWN. Invariants that JSON Schema cannot express and S1 code must enforce: (1) there is exactly one entry per supplied candidate id plus exactly one entry with candidateId UNKNOWN; (2) probabilities sum to 1.0 within rounding tolerance; (3) no entry names a candidate that was not supplied. UNKNOWN dominating is a valid, expected result: the loop then investigates (Explore/Expand) or escalates instead of forcing a choice.",
+  "properties": {
+    "candidateSetHash": {
+      "description": "Hash of the ordered candidate ids judged, so a later reader can prove the distribution was not scored against a different set than the run record lists; null until S1 picks the hash function.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "entries": {
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "candidateId": {
+            "description": "A supplied candidate id, or the literal UNKNOWN.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "probability": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "type": "number"
+          },
+          "rationale": {
+            "description": "Short model rationale for this probability, kept for audit and calibration review; never used as a number.",
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "candidateId",
+          "probability",
+          "rationale"
+        ],
+        "type": "object"
+      },
+      "minItems": 2,
+      "type": "array"
+    },
+    "generatedAt": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "model": {
+      "additionalProperties": false,
+      "description": "Which gateway produced this distribution. provider fake means the deterministic FakeModelGateway (offline milestones); live Judge calls record the configured model name, never a key.",
+      "properties": {
+        "gateway": {
+          "enum": [
+            "fake",
+            "openai"
+          ],
+          "type": "string"
+        },
+        "modelName": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "gateway",
+        "modelName"
+      ],
+      "type": "object"
+    },
+    "observationId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "runId": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "runId",
+    "observationId",
+    "entries",
+    "model",
+    "generatedAt"
+  ],
+  "title": "DecisionDistribution",
+  "type": "object"
+}

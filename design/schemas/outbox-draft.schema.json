@@ -1,0 +1,124 @@
+{
+  "$id": "https://github.com/joelmartinez/oodal/raw/main/design/schemas/outbox-draft.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Act step output in the prototype: a drafted action sitting in the outbox folder. Draft-only is a policy, not a suggestion: a draft has no external effect until an operator releases it through the outbox CLI, and chain sessions never release drafts on their own. Future real executors arrive one at a time, each behind its own gate, and will extend kind/executor rather than weaken this record.",
+  "properties": {
+    "body": {
+      "description": "The full draft content (reply text, task description, ledger entry) exactly as it would be sent or applied on release, so a reviewer judges the real thing, not a paraphrase.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "createdAt": {
+      "format": "date-time",
+      "type": "string"
+    },
+    "executor": {
+      "description": "Executor that produced the draft (e.g. draft-reply, draft-task). Prototype executors are all draft-* .",
+      "minLength": 1,
+      "type": "string"
+    },
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "kind": {
+      "enum": [
+        "reply",
+        "task",
+        "ledger-entry",
+        "note",
+        "other"
+      ],
+      "type": "string"
+    },
+    "observationId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "recipient": {
+      "description": "Intended recipient on release (address, channel, or ledger name), or null for internal drafts such as tasks and notes.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "release": {
+      "additionalProperties": false,
+      "description": "Release/discard outcome, present only after an operator acts on the draft. Release is a human (or standing-approval) act recorded with who and when.",
+      "properties": {
+        "actedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "actedBy": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "released",
+            "discarded"
+          ],
+          "type": "string"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action",
+        "actedBy",
+        "actedAt"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "requiresApproval": {
+      "const": true,
+      "description": "Always true in the prototype; kept as an explicit field so a future scoped auto-release policy has to change a visible value, not a default.",
+      "type": "boolean"
+    },
+    "runId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "selectedCandidateId": {
+      "description": "Candidate whose proposedAction this draft carries out, tying the draft back to the distribution and decision.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "draft",
+        "released",
+        "discarded"
+      ],
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "runId",
+    "observationId",
+    "selectedCandidateId",
+    "kind",
+    "executor",
+    "title",
+    "body",
+    "status",
+    "requiresApproval",
+    "createdAt"
+  ],
+  "title": "OutboxDraft",
+  "type": "object"
+}

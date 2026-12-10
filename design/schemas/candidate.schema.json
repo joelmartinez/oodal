@@ -1,0 +1,120 @@
+{
+  "$id": "https://github.com/joelmartinez/oodal/raw/main/design/schemas/candidate.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "One candidate explanation/action pair in the bounded decision space for an observation. Candidates come only from Recall (knowledge store) or Expand (generative proposals re-judged before use); Judge may never invent one. The reserved id UNKNOWN is not a Candidate record: it is an implicit extra entry in every DecisionDistribution, representing 'none of these / not enough to say'.",
+  "properties": {
+    "description": {
+      "description": "What this candidate claims is going on and/or what it would do about it, in operator-readable terms.",
+      "minLength": 1,
+      "type": "string"
+    },
+    "discriminatingChecks": {
+      "default": [],
+      "description": "Pre-registered cheap evidence checks (Explore step) that could move probability toward or away from this candidate, each stated before it is run.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "check": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "supportsIf": {
+            "description": "What result would support this candidate; use wouldRefuteIf for the opposite direction.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "wouldRefuteIf": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "check"
+        ],
+        "type": "object"
+      },
+      "type": "array"
+    },
+    "evidenceAgainst": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "evidenceFor": {
+      "default": [],
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "id": {
+      "description": "Stable id within the run (e.g. cand-1). The literal id UNKNOWN is reserved and must not be used here.",
+      "minLength": 1,
+      "not": {
+        "const": "UNKNOWN"
+      },
+      "type": "string"
+    },
+    "knowledgeNodeIds": {
+      "default": [],
+      "description": "Adaptive Orientation Graph nodes this candidate was recalled from (concepts, hypotheses, actions, experiences, policies), so a decision can be traced back to the knowledge that produced it.",
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "origin": {
+      "description": "recall = retrieved by Orient/Recall from the knowledge store; expand = proposed by the generative Expand step; human = added by the operator during a run.",
+      "enum": [
+        "recall",
+        "expand",
+        "human"
+      ],
+      "type": "string"
+    },
+    "proposedAction": {
+      "additionalProperties": false,
+      "description": "The action this candidate would take if selected, or null for explanation-only candidates. In the prototype every action executes draft-only (see OutboxDraft).",
+      "properties": {
+        "executor": {
+          "description": "Executor name that would carry the action out (draft executors in the prototype, e.g. draft-reply).",
+          "minLength": 1,
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "executor",
+        "summary"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "title": {
+      "minLength": 1,
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "description",
+    "origin"
+  ],
+  "title": "Candidate",
+  "type": "object"
+}

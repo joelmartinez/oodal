@@ -1,0 +1,253 @@
+{
+  "$id": "https://github.com/joelmartinez/oodal/raw/main/design/schemas/run-record.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "The audit trail of one tick over one observation, appended to the run ledger (runs/ JSONL). A run record carries ids and summaries, and references the full Candidate and DecisionDistribution records by id; the ledger is also the raw material for Learn and for checking the architecture's bet that reviewed experience shortens later runs (fewer expansions, fewer escalations).",
+  "properties": {
+    "action": {
+      "additionalProperties": false,
+      "description": "What Act did, or null when the decision was escalate. In the prototype outboxDraftId is the whole action: nothing leaves the machine.",
+      "properties": {
+        "executor": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "outboxDraftId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "summary": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "executor",
+        "summary"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "candidateIds": {
+      "description": "Ordered ids of every candidate judged, in the order supplied to Judge. UNKNOWN is implicit and is not listed here.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "decision": {
+      "additionalProperties": false,
+      "description": "The Decide step: policy gates plus confidence thresholds applied to the distribution. act is only reachable within policy; in the prototype act still means draft-only execution.",
+      "properties": {
+        "policyGate": {
+          "description": "Policy that decided or constrained the outcome (e.g. draft-only-prototype, confidence-threshold, unknown-dominant).",
+          "minLength": 1,
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "selectedCandidateId": {
+          "description": "The chosen candidate, or UNKNOWN when the distribution was not acted on.",
+          "minLength": 1,
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "act",
+            "draft",
+            "escalate"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "selectedCandidateId",
+        "policyGate",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "distributionId": {
+      "description": "Id of the final DecisionDistribution the decision was made from (after any Explore/Expand rounds), or null if Judge was never reached.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "escalation": {
+      "additionalProperties": false,
+      "description": "Escalate step detail when decision.type is escalate, else null. Escalation hands a human the full record, not a summary of it.",
+      "properties": {
+        "handedTo": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "type": "string"
+        }
+      },
+      "required": [
+        "reason",
+        "handedTo"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "finishedAt": {
+      "format": "date-time",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "modelUsage": {
+      "description": "Token and cost accounting for the live-model calls this run made (roadmap M1), one entry per call; null for runs judged by the offline fake gateway, which makes no billable calls. Cost is estimated from the operator-configured per-model prices and is null when no price is configured for the model; token counts always come from the provider's usage report.",
+      "items": {
+        "additionalProperties": false,
+        "properties": {
+          "callKind": {
+            "enum": [
+              "judge",
+              "expand"
+            ],
+            "type": "string"
+          },
+          "completionTokens": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "estimatedCostUsd": {
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "gateway": {
+            "enum": [
+              "fake",
+              "openai"
+            ],
+            "type": "string"
+          },
+          "modelName": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "promptTokens": {
+            "minimum": 0,
+            "type": "integer"
+          },
+          "totalTokens": {
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "gateway",
+          "modelName",
+          "callKind",
+          "promptTokens",
+          "completionTokens",
+          "totalTokens",
+          "estimatedCostUsd"
+        ],
+        "type": "object"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "observationId": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "orient": {
+      "additionalProperties": false,
+      "description": "Which Orient operations ran, so cost and the experience-shortens-runs bet can be measured across the ledger.",
+      "properties": {
+        "expanded": {
+          "description": "True when Expand was invoked (recall thin or UNKNOWN dominant).",
+          "type": "boolean"
+        },
+        "explored": {
+          "description": "True when at least one pre-registered discriminating check ran.",
+          "type": "boolean"
+        },
+        "recalledCandidateCount": {
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "recalledCandidateCount",
+        "explored",
+        "expanded"
+      ],
+      "type": "object"
+    },
+    "outcome": {
+      "additionalProperties": false,
+      "description": "Learn input, recorded later by the operator once the real-world result is known; null until then. Outcomes are what calibrate Judge over many runs.",
+      "properties": {
+        "note": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "recordedAt": {
+          "format": "date-time",
+          "type": "string"
+        },
+        "verdict": {
+          "description": "correct = the selected candidate was right; wrong-candidate = a different supplied candidate was right; unknown-was-right = UNKNOWN should have won; no-outcome = nothing observable resulted.",
+          "enum": [
+            "correct",
+            "wrong-candidate",
+            "unknown-was-right",
+            "no-outcome"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "verdict",
+        "note",
+        "recordedAt"
+      ],
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "startedAt": {
+      "format": "date-time",
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "observationId",
+    "startedAt",
+    "candidateIds",
+    "decision",
+    "orient"
+  ],
+  "title": "RunRecord",
+  "type": "object"
+}
