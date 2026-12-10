@@ -1,0 +1,191 @@
+{
+  "candidates": [
+    {
+      "description": "The site's internet connection is down or degraded, so the printer cannot reach the label service even though the printer itself is healthy.",
+      "discriminatingChecks": [
+        {
+          "check": "Ask the operator whether other internet-dependent devices at the site are working",
+          "supportsIf": "Other devices are also offline or intermittent",
+          "wouldRefuteIf": "Other devices are working normally"
+        }
+      ],
+      "evidenceAgainst": [
+        "No other site systems have reported connectivity problems in the same window"
+      ],
+      "evidenceFor": [
+        "The error text is a network error, not a paper or printer-hardware error",
+        "A single site network fault explains all label formats failing at once"
+      ],
+      "id": "cand-site-network-down",
+      "knowledgeNodeIds": [
+        "hyp-site-network-outage",
+        "act-check-site-connectivity"
+      ],
+      "origin": "recall",
+      "proposedAction": {
+        "executor": "draft-reply",
+        "summary": "Draft a reply asking the operator to check the router lights and try the documented offline-mode steps, and to report whether other devices are online."
+      },
+      "title": "Site network is down"
+    },
+    {
+      "description": "The printer hardware itself has failed and needs replacement or a factory reset.",
+      "discriminatingChecks": [
+        {
+          "check": "Ask the operator whether the printer powers on and whether its status light shows the documented fault pattern",
+          "supportsIf": "The printer shows a fault light or will not power on",
+          "wouldRefuteIf": "The printer powers on normally and only fails when a label request is attempted"
+        }
+      ],
+      "evidenceAgainst": [
+        "The printer powers on and reaches the label request step before erroring"
+      ],
+      "evidenceFor": [
+        "Printer hardware does fail in the field and produces packing-stopping errors"
+      ],
+      "id": "cand-printer-hardware-failure",
+      "knowledgeNodeIds": [
+        "hyp-printer-hardware-failure"
+      ],
+      "origin": "recall",
+      "proposedAction": {
+        "executor": "draft-task",
+        "summary": "Draft a task to ship a replacement printer and walk the operator through swapping it in."
+      },
+      "title": "Printer hardware failure"
+    },
+    {
+      "description": "The synthetic label service is unavailable, so connected packing desks cannot request new parcel labels.",
+      "discriminatingChecks": [
+        {
+          "check": "Check the label-service status source referenced in the Cedar Lantern Goods synthetic runbook",
+          "supportsIf": "The label service reports an active incident covering this window",
+          "wouldRefuteIf": "The label service reports all systems operational"
+        }
+      ],
+      "evidenceAgainst": [
+        "No label-service incident notice accompanied the message"
+      ],
+      "evidenceFor": [
+        "A label-service outage can appear as a network error on the printer"
+      ],
+      "id": "cand-label-service-outage",
+      "knowledgeNodeIds": [
+        "hyp-label-service-outage",
+        "act-check-label-service-status"
+      ],
+      "origin": "recall",
+      "proposedAction": {
+        "executor": "draft-reply",
+        "summary": "Draft a reply telling the operator this is a label-service outage, to use offline mode, and that no on-site fix is needed."
+      },
+      "title": "Label service outage"
+    }
+  ],
+  "decisionDistribution": {
+    "candidateSetHash": null,
+    "entries": [
+      {
+        "candidateId": "cand-site-network-down",
+        "probability": 0.55,
+        "rationale": "Best fits a network-worded error affecting all labels at one site; the discriminating connectivity check has not run yet, so confidence stays moderate."
+      },
+      {
+        "candidateId": "cand-printer-hardware-failure",
+        "probability": 0.1,
+        "rationale": "Possible, but the printer reaching the label request step before erroring argues against a hardware fault."
+      },
+      {
+        "candidateId": "cand-label-service-outage",
+        "probability": 0.15,
+        "rationale": "Presents identically at the printer, but nothing yet corroborates a label-service incident."
+      },
+      {
+        "candidateId": "UNKNOWN",
+        "probability": 0.2,
+        "rationale": "One short message with no site telemetry; a cause outside the recalled set (account or configuration change, for example) cannot be ruled out."
+      }
+    ],
+    "generatedAt": "2026-11-07T12:05:00Z",
+    "id": "dist-run-2026-11-07-0001",
+    "model": {
+      "gateway": "fake",
+      "modelName": "fake-judge-v1"
+    },
+    "observationId": "obs-2026-11-07-0001",
+    "runId": "run-2026-11-07-0001"
+  },
+  "fixture": "retail-operator-support",
+  "knowledgeChangeProposal": null,
+  "notes": "Entirely synthetic Cedar Lantern Goods retail example. A packing-desk label printer reports a connection error. The scripted distribution supports drafting a connectivity question, not performing a repair or sending a message. No outcome is asserted and no learning proposal is queued.",
+  "observation": {
+    "id": "obs-2026-11-07-0001",
+    "kind": "message",
+    "occurredAt": "2026-11-07T11:58:00Z",
+    "rawPayloadRef": "inbox/retail/2026-11-07-operator-printer-network-error.txt",
+    "receivedAt": "2026-11-07T12:00:00Z",
+    "sender": "Cedar Lantern Goods packing operator",
+    "source": {
+      "adapter": "folder",
+      "externalId": null,
+      "inbox": "retail"
+    },
+    "status": "processed",
+    "subject": "Packing desk label printer reports network error",
+    "summary": "At the invented Cedar Lantern Goods shop, packing staff cannot print parcel labels. The label printer powers on and reaches the label request step before showing a network error.",
+    "tags": [
+      "retail",
+      "labels",
+      "support"
+    ],
+    "evidence": [
+      "The printer powers on and reaches the label request step before failing",
+      "The error shown is a network error, not a paper or printer-hardware error"
+    ]
+  },
+  "outboxDraft": {
+    "body": "Please check whether the packing tablet can reach the network and report the router status lights. Keep unlabelled parcels on the review shelf; do not mark them shipped. If other devices are online, record the printer status light and the label-service status before changing equipment.",
+    "createdAt": "2026-11-07T12:05:10Z",
+    "executor": "draft-reply",
+    "id": "draft-2026-11-07-0001",
+    "kind": "reply",
+    "observationId": "obs-2026-11-07-0001",
+    "recipient": "Cedar Lantern Goods packing operator",
+    "release": null,
+    "requiresApproval": true,
+    "runId": "run-2026-11-07-0001",
+    "selectedCandidateId": "cand-site-network-down",
+    "status": "draft",
+    "title": "Draft: investigate packing-desk label printer connectivity"
+  },
+  "runRecord": {
+    "action": {
+      "executor": "draft-reply",
+      "outboxDraftId": "draft-2026-11-07-0001",
+      "summary": "Drafted the connectivity-check reply into the outbox for operator release."
+    },
+    "candidateIds": [
+      "cand-site-network-down",
+      "cand-printer-hardware-failure",
+      "cand-label-service-outage"
+    ],
+    "decision": {
+      "policyGate": "draft-only-prototype",
+      "reason": "The synthetic top candidate has probability 0.55 and leads UNKNOWN by 0.35. Intake records specific printer behavior. Draft a connectivity question for human review; nothing is sent.",
+      "selectedCandidateId": "cand-site-network-down",
+      "type": "draft"
+    },
+    "distributionId": "dist-run-2026-11-07-0001",
+    "escalation": null,
+    "finishedAt": "2026-11-07T12:05:12Z",
+    "id": "run-2026-11-07-0001",
+    "observationId": "obs-2026-11-07-0001",
+    "orient": {
+      "expanded": false,
+      "explored": false,
+      "recalledCandidateCount": 3
+    },
+    "outcome": null,
+    "startedAt": "2026-11-07T12:05:00Z"
+  }
+}

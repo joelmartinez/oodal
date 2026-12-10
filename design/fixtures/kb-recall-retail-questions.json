@@ -1,0 +1,180 @@
+{
+  "documents": [
+    {
+      "chunks": [
+        {
+          "heading": "Symptoms",
+          "text": "The label printer shows a network error at packing and staff cannot print shipping labels. The printer powers on and reaches the label request step before failing. This pattern points first to the site network, not to printer hardware."
+        },
+        {
+          "heading": "First checks",
+          "text": "Check whether other internet devices at the location are online. If the whole site is offline, switch the printer to offline mode and check the router lights. If other devices are online, check the label service status page before swapping any hardware."
+        }
+      ],
+      "contentType": "text/markdown",
+      "edges": [
+        {
+          "fromKey": "retail-label-printer",
+          "kind": "references",
+          "toKey": "site-network"
+        },
+        {
+          "fromKey": "retail-label-printer",
+          "kind": "references",
+          "toKey": "label-service"
+        }
+      ],
+      "nodes": [
+        {
+          "chunkOrdinal": 0,
+          "key": "retail-label-printer",
+          "kind": "entity"
+        },
+        {
+          "chunkOrdinal": 0,
+          "key": "site-network",
+          "kind": "entity"
+        },
+        {
+          "chunkOrdinal": 1,
+          "key": "label-service",
+          "kind": "entity"
+        }
+      ],
+      "sourcePath": "runbooks/label-printer-network-error.md",
+      "title": "Label printer network error \u2014 Cedar Lantern Goods synthetic runbook"
+    },
+    {
+      "chunks": [
+        {
+          "heading": "Offline mode",
+          "text": "When the packing network is down, save parcel label requests in the local offline queue. Keep parcels on the review shelf. Queued labels sync after connectivity returns; confirm each printed label before releasing a parcel."
+        }
+      ],
+      "contentType": "text/markdown",
+      "edges": [
+        {
+          "fromKey": "offline-mode",
+          "kind": "references",
+          "toKey": "site-network"
+        }
+      ],
+      "nodes": [
+        {
+          "chunkOrdinal": 0,
+          "key": "offline-mode",
+          "kind": "entity"
+        },
+        {
+          "chunkOrdinal": 0,
+          "key": "site-network",
+          "kind": "entity"
+        }
+      ],
+      "sourcePath": "runbooks/offline-mode.md",
+      "title": "Preparing labels offline \u2014 Cedar Lantern Goods synthetic runbook"
+    },
+    {
+      "chunks": [
+        {
+          "heading": "Matching the batch",
+          "text": "At close, compare the day's shipment totals with the shipping batch report. If totals do not match, first check offline labels that have not synced, then cancelled shipments recorded after the batch closed, before reporting a discrepancy."
+        }
+      ],
+      "contentType": "text/markdown",
+      "edges": [
+        {
+          "fromKey": "batch-report",
+          "kind": "references",
+          "toKey": "offline-mode"
+        }
+      ],
+      "nodes": [
+        {
+          "chunkOrdinal": 0,
+          "key": "batch-report",
+          "kind": "entity"
+        },
+        {
+          "chunkOrdinal": 0,
+          "key": "offline-mode",
+          "kind": "entity"
+        }
+      ],
+      "sourcePath": "runbooks/end-of-day-reconciliation.md",
+      "title": "End-of-day reconciliation \u2014 Cedar Lantern Goods synthetic runbook"
+    },
+    {
+      "chunks": [
+        {
+          "heading": "Changing the roll",
+          "text": "The receipt printer takes 80mm thermal paper rolls. Open the cover, drop the new roll in with the paper feeding from underneath, and close the cover until it clicks. If the printer jams, lift the cover and clear the torn strip before printing a test receipt."
+        }
+      ],
+      "contentType": "text/markdown",
+      "edges": [],
+      "nodes": [
+        {
+          "chunkOrdinal": 0,
+          "key": "receipt-printer",
+          "kind": "entity"
+        }
+      ],
+      "sourcePath": "runbooks/receipt-printer-paper.md",
+      "title": "Receipt printer paper \u2014 Cedar Lantern Goods synthetic runbook"
+    }
+  ],
+  "fixture": "kb-recall-retail-questions",
+  "notes": "Entirely synthetic recall questions and documents for the invented Cedar Lantern Goods shop. Tests build an isolated SQLite database in the Chimpiler.Kb schema, then check ranked source paths, node keys, and relationships. These fixtures do not represent a production corpus or operational advice.",
+  "questions": [
+    {
+      "expectedNodeKeys": [
+        "retail-label-printer",
+        "site-network",
+        "label-service"
+      ],
+      "expectedRelationship": "retail-label-printer --references--> site-network",
+      "expectedTopSourcePath": "runbooks/label-printer-network-error.md",
+      "id": "kbq-printer-network-error",
+      "subject": "Label printer says network error, staff cannot print labels",
+      "summary": "Site operator reports the Cedar Lantern Goods label printer shows a network error at packing and staff cannot print shipping labels; the printer powers on and reaches the label request step before failing.",
+      "tags": [
+        "retail",
+        "labels",
+        "support"
+      ]
+    },
+    {
+      "expectedNodeKeys": [
+        "offline-mode",
+        "site-network"
+      ],
+      "expectedRelationship": "offline-mode --references--> site-network",
+      "expectedTopSourcePath": "runbooks/offline-mode.md",
+      "id": "kbq-offline-labels",
+      "subject": "Internet is down at the location \u2014 how do we keep preparing labels?",
+      "summary": "The packing network is down. The operator asks how to queue parcel labels offline, when queued labels sync, and where parcels should wait for review.",
+      "tags": [
+        "retail",
+        "labels",
+        "support"
+      ]
+    },
+    {
+      "expectedNodeKeys": [
+        "batch-report",
+        "offline-mode"
+      ],
+      "expectedRelationship": "batch-report --references--> offline-mode",
+      "expectedTopSourcePath": "runbooks/end-of-day-reconciliation.md",
+      "id": "kbq-reconciliation-mismatch",
+      "subject": "End of day totals do not match the printer batch",
+      "summary": "At close the day's shipment totals do not match the label printer batch report. The operator asks what to check before reporting a discrepancy.",
+      "tags": [
+        "retail",
+        "labels",
+        "close"
+      ]
+    }
+  ]
+}

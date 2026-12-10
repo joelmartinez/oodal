@@ -1,0 +1,168 @@
+{
+  "candidates": [
+    {
+      "description": "Routine log growth on the host has filled the disk; rotating and truncating per the hosting runbook resolves it.",
+      "discriminatingChecks": [
+        {
+          "check": "Compare current log directory size against the runbook's expected range",
+          "supportsIf": "Log growth accounts for most of the used space",
+          "wouldRefuteIf": "Logs are near their expected size"
+        }
+      ],
+      "evidenceAgainst": [
+        "The alert reports 92% used, beyond what one rotation cycle of logs normally explains on this host"
+      ],
+      "evidenceFor": [
+        "Log growth is the most common cause of gradual disk alerts on this host class"
+      ],
+      "id": "cand-log-growth",
+      "knowledgeNodeIds": [
+        "hyp-log-growth",
+        "act-rotate-logs"
+      ],
+      "origin": "recall",
+      "proposedAction": {
+        "executor": "draft-task",
+        "summary": "Draft a task to rotate and truncate logs per the hosting runbook and re-check disk usage."
+      },
+      "title": "Log growth filled the disk"
+    },
+    {
+      "description": "Accumulated backup snapshots were not pruned and are consuming the disk.",
+      "discriminatingChecks": [
+        {
+          "check": "List snapshot count and total size against the retention policy in the hosting runbook",
+          "supportsIf": "Snapshot storage exceeds the retention policy's expected footprint",
+          "wouldRefuteIf": "Snapshots are within their expected footprint"
+        }
+      ],
+      "evidenceAgainst": [],
+      "evidenceFor": [
+        "Missed pruning presents as a steady climb to a high-usage alert with no application change"
+      ],
+      "id": "cand-snapshot-accumulation",
+      "knowledgeNodeIds": [
+        "hyp-snapshot-accumulation"
+      ],
+      "origin": "recall",
+      "proposedAction": {
+        "executor": "draft-task",
+        "summary": "Draft a task to prune snapshots beyond the retention policy and verify the backup schedule still runs."
+      },
+      "title": "Backup snapshots not pruned"
+    }
+  ],
+  "decisionDistribution": {
+    "candidateSetHash": null,
+    "entries": [
+      {
+        "candidateId": "cand-log-growth",
+        "probability": 0.25,
+        "rationale": "Common cause, but the level is high for logs alone and no size breakdown is available yet."
+      },
+      {
+        "candidateId": "cand-snapshot-accumulation",
+        "probability": 0.2,
+        "rationale": "Plausible and checkable, but there is no evidence in the alert pointing at snapshots specifically."
+      },
+      {
+        "candidateId": "UNKNOWN",
+        "probability": 0.55,
+        "rationale": "The alert carries a single usage number and nothing about what is consuming the disk; the true cause (runaway application data, a stuck upload, something new) may be outside the recalled set entirely."
+      }
+    ],
+    "generatedAt": "2026-11-07T12:10:00Z",
+    "id": "dist-run-2026-11-07-0002",
+    "model": {
+      "gateway": "fake",
+      "modelName": "fake-judge-v1"
+    },
+    "observationId": "obs-2026-11-07-0002",
+    "runId": "run-2026-11-07-0002"
+  },
+  "fixture": "hosting-alert",
+  "knowledgeChangeProposal": {
+    "changeSet": [
+      {
+        "edge": null,
+        "node": {
+          "body": "A disk-usage alert that reports only a percentage, with no breakdown of what consumes the space, is not enough to choose between log growth, snapshot accumulation, and an unlisted cause. Escalate with a request for the top-level directory size breakdown; do not draft a remediation task until the breakdown names the consumer.",
+          "id": "exp-disk-alert-needs-breakdown",
+          "title": "Experience: bare disk-percentage alerts escalate for a size breakdown",
+          "type": "experience"
+        },
+        "op": "add-node"
+      },
+      {
+        "edge": {
+          "fromNodeId": "exp-disk-alert-needs-breakdown",
+          "relation": "evidenced-by",
+          "toNodeId": "obs-2026-11-07-0002"
+        },
+        "node": null,
+        "op": "add-edge"
+      }
+    ],
+    "evidenceRunIds": [
+      "run-2026-11-07-0002"
+    ],
+    "id": "prop-2026-11-07-0001",
+    "proposedAt": "2026-11-07T12:20:00Z",
+    "proposedBy": "heuristic-proposer-v0",
+    "rationale": "This run escalated only because the alert lacked a space breakdown; recording that as experience lets a later identical alert skip straight to requesting the breakdown (or lets the alert source be fixed to include it), shortening the next run.",
+    "review": null,
+    "status": "pending"
+  },
+  "notes": "Entirely synthetic hosting alert for sample-web-01. A bare disk percentage does not identify a cause. UNKNOWN dominates, so the loop records an escalation and queues a proposed evidence-gathering lesson for review; no cleanup runs.",
+  "observation": {
+    "id": "obs-2026-11-07-0002",
+    "kind": "alert",
+    "occurredAt": "2026-11-07T12:02:00Z",
+    "rawPayloadRef": "inbox/hosting/2026-11-07-disk-usage-92pct.txt",
+    "receivedAt": "2026-11-07T12:03:00Z",
+    "sender": "host monitoring",
+    "source": {
+      "adapter": "folder",
+      "externalId": "alert-disk-2026-11-07-1202",
+      "inbox": "hosting"
+    },
+    "status": "escalated",
+    "subject": "Disk usage 92% on sample-web-01",
+    "summary": "Synthetic monitoring alert: sample-web-01 has disk usage of 92%. No directory-size breakdown or other diagnostic evidence accompanies the alert.",
+    "tags": [
+      "hosting",
+      "disk",
+      "sample-application"
+    ],
+    "evidence": []
+  },
+  "outboxDraft": null,
+  "runRecord": {
+    "action": null,
+    "candidateIds": [
+      "cand-log-growth",
+      "cand-snapshot-accumulation"
+    ],
+    "decision": {
+      "policyGate": "unknown-dominant",
+      "reason": "UNKNOWN holds 0.55 of the distribution; policy forbids drafting a remediation from a distribution the loop itself says it cannot resolve. Escalate for the size breakdown.",
+      "selectedCandidateId": "UNKNOWN",
+      "type": "escalate"
+    },
+    "distributionId": "dist-run-2026-11-07-0002",
+    "escalation": {
+      "handedTo": "human operator",
+      "reason": "Need the top-level directory size breakdown for the host before any remediation is drafted; a bare percentage cannot discriminate between the recalled causes."
+    },
+    "finishedAt": "2026-11-07T12:10:05Z",
+    "id": "run-2026-11-07-0002",
+    "observationId": "obs-2026-11-07-0002",
+    "orient": {
+      "expanded": false,
+      "explored": false,
+      "recalledCandidateCount": 2
+    },
+    "outcome": null,
+    "startedAt": "2026-11-07T12:10:00Z"
+  }
+}
